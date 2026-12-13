@@ -5,120 +5,278 @@
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Blindspot · Logiq</title>
 <style>
-  :root { --ink:#0f172a; --mut:#64748b; --line:#e2e8f0; --acc:#4f46e5; --ok:#059669; --bad:#dc2626; --bg:#f8fafc; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color:var(--ink); background:var(--bg); }
-  header { padding:20px 28px; background:#0f172a; color:#fff; display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
-  header h1 { margin:0; font-size:20px; } header p { margin:4px 0 0; color:#c7d2fe; font-size:14px; }
-  main { max-width:1180px; margin:0 auto; padding:20px; display:grid; grid-template-columns: 2fr 1fr; gap:18px; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
-  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:16px; }
-  .card h2 { margin:0 0 10px; font-size:16px; }
-  button { font: inherit; border:0; border-radius:8px; padding:10px 14px; cursor:pointer; font-weight:600; }
-  .primary { background:var(--acc); color:#fff; } .danger { background:#fee2e2; color:#991b1b; } .ghost { background:#eef2ff; color:#3730a3; }
-  button:disabled { opacity:.5; cursor:default; }
-  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
-  .kpis { display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; }
-  .kpi { background:#f1f5f9; border-radius:10px; padding:10px; } .kpi b { font-size:20px; display:block; } .kpi span { color:var(--mut); font-size:12px; }
-  .causes { display:grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap:10px; }
-  .cause { border:1px solid var(--line); border-radius:10px; padding:10px; font-size:13px; }
-  .cause.accepted { border-color:var(--bad); background:#fef2f2; } .cause.rejected { background:#f8fafc; }
-  .tag { font-size:11px; font-weight:700; padding:2px 8px; border-radius:99px; display:inline-block; margin-bottom:6px; }
-  .tag.accepted { background:var(--bad); color:#fff; } .tag.rejected { background:#e2e8f0; color:#334155; }
-  .cond { font-size:14px; margin:4px 0; } .yes { color:var(--ok); font-weight:700; } .no { color:var(--bad); font-weight:700; }
-  .action { padding:12px; border-radius:10px; font-weight:600; }
-  .action.rollback { background:#ecfdf5; color:#065f46; } .action.none { background:#fffbeb; color:#92400e; }
-  pre { background:#0f172a; color:#e2e8f0; padding:10px; border-radius:8px; overflow:auto; font-size:12px; white-space:pre-wrap; }
-  .chart { display:flex; align-items:flex-end; gap:4px; height:120px; border-bottom:1px solid var(--line); padding-top:6px; }
-  .bar { flex:1; display:flex; gap:2px; align-items:flex-end; height:100%; position:relative; }
-  .bar div { flex:1; border-radius:3px 3px 0 0; } .bnew { background:#f87171; } .bold { background:#94a3b8; }
-  .bar.deploy::before { content:'deploy'; position:absolute; top:-2px; left:0; font-size:10px; color:var(--acc); }
-  .legend { font-size:12px; color:var(--mut); margin-top:6px; }
-  .tl { font-size:12px; max-height:420px; overflow:auto; } .tl div { padding:6px 0; border-bottom:1px solid var(--line); }
-  .tl time { color:var(--mut); display:block; font-size:11px; }
-  .muted { color:var(--mut); font-size:13px; } .pill { background:#eef2ff; color:#3730a3; padding:3px 8px; border-radius:99px; font-size:12px; }
+  :root {
+    --paper: #0b0c0a;
+    --sheet: #121411;
+    --ink: #f1efe6;
+    --ink2: #c9c6ba;
+    --mut: #8a877c;
+    --rule: #2b2e27;
+    --rule2: #1d201b;
+    --red: #ff4d1a;
+    --redbg: #2a120a;
+    --green: #c6ff3d;
+    --greenbg: #1b2408;
+    --serif: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; border-radius: 0 !important; }
+  html { background: var(--paper); }
+  body { margin: 0; color: var(--ink); font-family: var(--serif); font-size: 16px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 28px; }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .cap { font-family: var(--sans); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--mut); }
+  hr { border: 0; border-top: 1px solid var(--ink); margin: 0; }
+
+  /* Masthead */
+  .mast { padding: 26px 0 14px; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 20px; border-bottom: 3px double var(--ink); }
+  .mast h1 { margin: 0; font-size: 44px; line-height: 1; letter-spacing: -.01em; font-weight: 700; }
+  .mast h1 small { font-family: var(--sans); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--mut); margin-left: 10px; vertical-align: middle; }
+  .dek { margin: 10px 0 0; font-size: 19px; font-style: italic; color: var(--ink2); max-width: 760px; }
+  .plan { text-align: right; }
+  .plan .status { font-family: var(--mono); font-size: 12px; margin-bottom: 8px; color: var(--mut); }
+  .plan .status b { color: var(--ink); font-weight: 600; }
+
+  button { font-family: var(--sans); font-size: 13px; font-weight: 600; letter-spacing: .02em; cursor: pointer; padding: 10px 14px; border: 1px solid var(--ink); background: var(--sheet); color: var(--ink); }
+  button:hover { background: var(--ink); color: var(--sheet); }
+  button.solid { background: var(--ink); color: var(--sheet); }
+  button.solid:hover { background: var(--ink2); }
+  button.quiet { border-color: var(--rule); color: var(--mut); }
+  button.quiet:hover { border-color: var(--ink); color: var(--sheet); }
+  button:disabled { opacity: .45; cursor: default; }
+
+  /* Procedure */
+  .proc { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--ink); }
+  .step { padding: 12px 14px 14px; border-right: 1px solid var(--rule); font-size: 14px; color: var(--mut); position: relative; }
+  .step:last-child { border-right: 0; }
+  .step b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 2px; }
+  .step .n { font-family: var(--mono); font-size: 12px; color: var(--mut); margin-right: 8px; }
+  .step.next { background: var(--sheet); box-shadow: inset 0 -3px 0 var(--ink); }
+  .step.next .n::after { content: "  next"; font-family: var(--sans); letter-spacing: .12em; text-transform: uppercase; font-size: 10px; color: var(--ink); }
+  .step.done b { text-decoration: line-through; text-decoration-thickness: 1px; color: var(--mut); }
+  .step.done .n::after { content: "  done"; font-family: var(--sans); letter-spacing: .12em; text-transform: uppercase; font-size: 10px; color: var(--green); }
+
+  /* Layout */
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0; }
+  .main { padding: 22px 28px 40px 0; border-right: 1px solid var(--ink); }
+  .side { padding: 22px 0 40px 22px; }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } .main { border-right: 0; padding-right: 0; } .side { padding-left: 0; } .proc { grid-template-columns: 1fr 1fr; } }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .ledger { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 18px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); }
+  .ledger div { padding: 10px 12px 12px 0; }
+  .ledger div + div { padding-left: 14px; border-left: 1px solid var(--rule); }
+  .ledger b { display: block; font-family: var(--mono); font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+  section.case { margin-top: 30px; }
+  .case h2 { font-size: 27px; line-height: 1.15; margin: 4px 0 14px; font-weight: 700; }
+  h3 { font-family: var(--sans); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); margin: 28px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--ink); }
+
+  /* The two numbers */
+  .versus { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; border: 1px solid var(--ink); background: var(--sheet); }
+  .versus > div { padding: 14px 16px 16px; border-right: 1px solid var(--rule); }
+  .versus > div:last-child { border-right: 0; }
+  .versus .big { font-family: var(--mono); font-size: 30px; font-variant-numeric: tabular-nums; line-height: 1.1; margin-top: 6px; }
+  .versus .was { font-family: var(--mono); font-size: 12px; color: var(--mut); }
+  .versus .note { font-size: 13px; color: var(--mut); margin-top: 6px; font-style: italic; }
+  .versus .alarm .big { color: var(--red); }
+  @media (max-width: 760px) { .versus { grid-template-columns: 1fr 1fr; } .versus > div:nth-child(2) { border-right: 0; } }
+
+  /* Chart */
+  .chart { display: flex; align-items: flex-end; gap: 6px; height: 140px; border-bottom: 1px solid var(--ink); margin-top: 18px; padding-top: 18px; position: relative; }
+  .bar { flex: 1; display: flex; gap: 2px; align-items: flex-end; height: 100%; position: relative; }
+  .bar i { flex: 1; display: block; }
+  .bar .bn { background: var(--ink); }
+  .bar .bo { background: repeating-linear-gradient(135deg, var(--mut) 0 1px, transparent 1px 4px); border: 1px solid var(--mut); border-bottom: 0; }
+  .bar.deploy { border-left: 1px dashed var(--red); padding-left: 3px; }
+  .bar.deploy::before { content: "release"; position: absolute; top: -16px; left: 4px; font-family: var(--sans); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--red); }
+  .legend { font-family: var(--sans); font-size: 12px; color: var(--mut); margin-top: 8px; display: flex; gap: 18px; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
+  .legend .ln::before { background: var(--ink); }
+  .legend .lo::before { border: 1px solid var(--mut); background: repeating-linear-gradient(135deg, var(--mut) 0 1px, transparent 1px 4px); }
+
+  /* Hypotheses */
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { font-family: var(--sans); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--mut); font-weight: 600; text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--rule); }
+  td { padding: 10px 8px 10px 0; border-bottom: 1px solid var(--rule2); vertical-align: top; }
+  td.k { font-family: var(--mono); color: var(--mut); width: 28px; }
+  td.h { font-weight: 600; width: 26%; }
+  td.v { font-family: var(--sans); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; width: 92px; }
+  td.c { font-family: var(--mono); width: 54px; color: var(--mut); }
+  td.e { color: var(--ink2); }
+  tr.accepted td { color: var(--red); }
+  tr.accepted td.e { color: var(--ink); }
+  tr.accepted td.k { box-shadow: inset 3px 0 0 var(--red); padding-left: 8px; }
+  tr.rejected td.v { color: var(--mut); text-decoration: line-through; text-decoration-thickness: 1px; }
+
+  /* Finding */
+  .finding p { margin: 0 0 10px; max-width: 720px; }
+  .code { font-family: var(--mono); font-size: 13px; background: var(--ink); color: #ece7da; margin: 6px 0 10px; }
+  .code .file { padding: 7px 12px; border-bottom: 1px solid #3b372e; color: #b9b2a2; display: flex; justify-content: space-between; }
+  .code .ln { display: grid; grid-template-columns: 52px 1fr; }
+  .code .ln span:first-child { color: #8d8677; text-align: right; padding: 7px 12px 7px 0; border-right: 1px solid #3b372e; }
+  .code .ln span:last-child { padding: 7px 12px; white-space: pre-wrap; word-break: break-word; }
+  .code .del span:last-child { background: #4a1d19; color: #f3c9c2; }
+  .tag { font-family: var(--sans); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; border: 1px solid currentColor; padding: 1px 5px; }
+
+  /* Decision */
+  .checks { font-family: var(--mono); font-size: 14px; }
+  .checks div { padding: 4px 0; }
+  .checks .y { color: var(--green); } .checks .x { color: var(--red); }
+  .naive { font-style: italic; color: var(--mut); margin: 10px 0 0; }
+  .verdict { margin-top: 14px; padding: 14px 16px; border: 2px solid var(--ink); font-size: 18px; font-weight: 700; }
+  .verdict.rollback { border-color: var(--green); color: var(--green); background: var(--greenbg); }
+  .verdict.none { border-color: var(--ink); background: var(--sheet); }
+  .verdict small { display: block; font-family: var(--sans); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; margin-bottom: 4px; opacity: .8; }
+
+  .lost td { vertical-align: middle; }
+  .paid { font-family: var(--sans); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--green); font-weight: 700; }
+
+  /* Side */
+  .side h4 { font-family: var(--sans); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--ink); }
+  .side section + section { margin-top: 28px; }
+  .log { font-family: var(--mono); font-size: 12px; max-height: 460px; overflow: auto; }
+  .log div { padding: 7px 0; border-bottom: 1px solid var(--rule2); color: var(--ink2); }
+  .log time { display: block; color: var(--mut); font-size: 11px; }
+  .side p { font-size: 14px; color: var(--ink2); margin: 0 0 8px; }
+  .muted { color: var(--mut); }
+  footer { border-top: 1px solid var(--ink); padding: 12px 0 30px; font-size: 13px; color: var(--mut); }
+  [hidden] { display: none !important; }
+
+  /* Bold layer */
+  body { background: radial-gradient(1200px 500px at 85% -10%, rgba(255,77,26,.16), transparent 60%), var(--paper); }
+  .mast h1 { font-size: 64px; letter-spacing: -.04em; font-weight: 800; text-transform: lowercase; }
+  .mast h1::after { content: "."; color: var(--red); }
+  .dek { font-style: normal; font-weight: 300; font-size: 22px; color: var(--ink2); }
+  .mast { border-bottom: 1px solid var(--rule); }
+  button { background: transparent; color: var(--ink); border-color: var(--ink2); }
+  button:hover { background: var(--ink); color: var(--paper); }
+  button.solid { background: var(--red); border-color: var(--red); color: #0b0c0a; }
+  button.solid:hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .step.next { background: var(--sheet); box-shadow: inset 0 -3px 0 var(--red); }
+  .step.next .n::after { color: var(--red); }
+  .versus { background: var(--sheet); border-color: var(--rule); }
+  .versus .big { font-size: 40px; font-weight: 600; letter-spacing: -.02em; }
+  .versus .alarm .big { color: var(--red); text-shadow: 0 0 24px rgba(255,77,26,.35); }
+  .bar .bn { background: var(--red); }
+  .bar .bo { border-color: var(--mut); background: repeating-linear-gradient(135deg, var(--mut) 0 1px, transparent 1px 4px); }
+  .chart { border-bottom-color: var(--rule); }
+  .legend .ln::before { background: var(--red); }
+  h3, .side h4 { border-bottom-color: var(--rule); color: var(--ink2); }
+  .main { border-right-color: var(--rule); }
+  .ledger { border-top-color: var(--rule); }
+  .code { background: #050605; border: 1px solid var(--rule); }
+  .code .del span:last-child { background: rgba(255,77,26,.14); color: #ffb59c; }
+  .verdict.rollback { background: var(--greenbg); border-color: var(--green); color: var(--green); }
+  .verdict.none { background: var(--sheet); border-color: var(--ink2); color: var(--ink); }
+  .checks .y { color: var(--green); }
+  tr.accepted td.k { box-shadow: inset 3px 0 0 var(--red); }
+  footer { border-top-color: var(--rule); }
+  a { color: var(--ink); }
 </style>
 </head>
 <body>
-<header>
-  <div>
-    <h1>Blindspot <span class="pill">by Logiq</span></h1>
-    <p>See the payment failures Stripe can’t. Find whose fault they are, and fix them when it’s your code.</p>
+<div class="wrap">
+  <header class="mast">
+    <div>
+      <h1>Blindspot<small>by Logiq</small></h1>
+      <p class="dek">The payments Stripe never sees.</p>
+    </div>
+    <div class="plan">
+      <div class="status"><a href="/merchant.html" style="color:inherit">Buyer view →</a></div><div class="status" id="planStatus">Plan: not subscribed</div>
+      <button class="solid" id="signupBtn">Start plan · $99/mo + usage</button>
+    </div>
+  </header>
+
+  <nav class="proc" id="steps">
+    <div class="step" id="st1"><b><span class="n">01</span>Start plan</b>Card 4242 4242 4242 4242.</div>
+    <div class="step" id="st2"><b><span class="n">02</span>Run incident A</b>A release breaks Apple Pay.</div>
+    <div class="step" id="st3"><b><span class="n">03</span>Rescue the buyer</b>Recover the lost cart.</div>
+    <div class="step" id="st4"><b><span class="n">04</span>Run incident B</b>Bank spike. No rollback.</div>
+  </nav>
+
+  <div class="grid">
+    <main class="main">
+      <div class="cap">Merchant: Acme · 1,000 checkouts per run</div>
+      <div class="controls" style="margin-top:12px">
+        <button id="runA">Run incident A · release v2.4</button>
+        <button id="runB">Run incident B · bank spike + v2.5</button>
+        <button class="quiet" id="resetBtn">Reset demo</button>
+      </div>
+      <div class="ledger">
+        <div><span class="cap">Checkouts analysed (metered)</span><b id="kAnalysed">0</b></div>
+        <div><span class="cap">Releases live</span><b id="kVersion">v2.3 (100%)</b></div>
+        <div><span class="cap">Sales protected</span><b id="kProtected">$0.00</b></div>
+      </div>
+
+      <section class="case" id="incidentCard" hidden>
+        <div class="cap">Case file</div>
+        <h2 id="incTitle">Incident</h2>
+
+        <div class="versus">
+          <div><span class="cap">What Stripe sees</span><div class="big" id="kStripe">–</div></div>
+          <div class="alarm"><span class="cap">What you earn</span><div class="big" id="kEarn">–</div></div>
+          <div class="alarm"><span class="cap">Never reached Stripe</span><div class="big" id="kInvisible">–</div></div>
+          <div class="alarm"><span class="cap">Revenue at risk</span><div class="big" id="kRisk">–</div></div>
+        </div>
+
+        <div class="chart" id="chart"></div>
+        <div class="legend"><span class="ln">Failure rate, new release</span><span class="lo">Failure rate, v2.3 at the same time</span><span>Each bar = 50 checkouts</span></div>
+
+        <h3>Hypotheses tested</h3>
+        <table>
+          <thead><tr><th></th><th>Cause</th><th>Verdict</th><th>Conf.</th><th>Evidence</th></tr></thead>
+          <tbody id="causes"></tbody>
+        </table>
+      </section>
+
+      <section class="finding" id="aiCard" hidden>
+        <h3>Finding in the code <span class="tag" id="aiSource" style="margin-left:8px"></span></h3>
+        <div class="code">
+          <div class="file"><span id="aiFile">file</span><span>removed or changed</span></div>
+          <div class="ln del"><span id="aiLine">0</span><span id="aiLoc"></span></div>
+        </div>
+        <p id="aiExplain"></p>
+        <p class="muted" id="aiFix"></p>
+      </section>
+
+      <section id="decisionCard" hidden>
+        <h3>Safe to act?</h3>
+        <div class="checks" id="conds"></div>
+        <p class="naive" id="naive"></p>
+        <div class="verdict" id="action"></div>
+      </section>
+
+      <section id="stuckCard" hidden>
+        <h3>Buyers lost during the incident</h3>
+        
+        <table class="lost"><tbody id="stuckList"></tbody></table>
+      </section>
+    </main>
+
+    <aside class="side">
+      <section>
+        <h4>Log</h4>
+        <div class="log" id="timeline"><div class="muted">Nothing yet.</div></div>
+      </section>
+      <section>
+        <h4>Pricing</h4>
+        <p>$99 a month.</p>
+        <p>0.5¢ per checkout analysed, capped.</p>
+        <p>$10 starter credit.</p>
+      </section>
+    </aside>
   </div>
-  <div class="row">
-    <span id="planStatus" class="pill">Not subscribed</span>
-    <button class="primary" id="signupBtn">Start plan · $99/mo + usage</button>
-  </div>
-</header>
 
-<main>
-  <section>
-    <div class="card">
-      <h2>Demo merchant: Acme (US brand selling in Europe)</h2>
-      <p class="muted">Each run simulates 1,000 checkout payments. Half the buyers after the deploy see the new release (canary). Card failures are classified by Stripe reason codes.</p>
-      <div class="row">
-        <button class="danger" id="runA">Run Incident A · invisible to Stripe (v2.4)</button>
-        <button class="danger" id="runB">Run Incident B · not our bug (v2.5 + bank spike)</button>
-        <button class="ghost" id="resetBtn">Reset demo</button>
-      </div>
-      <div class="kpis" style="margin-top:12px">
-        <div class="kpi"><b id="kAnalysed">0</b><span>Payments analysed (metered)</span></div>
-        <div class="kpi"><b id="kVersion">v2.3</b><span>Checkout versions live</span></div>
-        <div class="kpi"><b id="kProtected">$0.00</b><span>Sales protected by rescue</span></div>
-      </div>
-    </div>
-
-    <div class="card" id="incidentCard" style="display:none">
-      <h2 id="incTitle">Incident</h2>
-      <div class="kpis" style="margin-bottom:12px;grid-template-columns:repeat(4,1fr)">
-        <div class="kpi" style="background:#fef2f2"><b id="kRisk" style="color:var(--bad)">–</b><span>Revenue at risk: checkouts your code broke</span></div>
-        <div class="kpi"><b id="kStripe">–</b><span>What Stripe sees: success rate of payments that reached Stripe</span></div>
-        <div class="kpi"><b id="kEarn">–</b><span>What you earn: checkouts completed / started</span></div>
-        <div class="kpi"><b id="kInvisible">–</b><span>Failures that never reached Stripe</span></div>
-      </div>
-      <div class="chart" id="chart"></div>
-      <div class="legend"><span style="color:#f87171">■</span> failure rate, new release &nbsp; <span style="color:#94a3b8">■</span> failure rate, v2.3 (same time)</div>
-      <h2 style="margin-top:16px">Five possible causes</h2>
-      <div class="causes" id="causes"></div>
-    </div>
-
-    <div class="card" id="aiCard" style="display:none">
-      <h2>AI code analysis <span class="pill" id="aiSource"></span></h2>
-      <p id="aiExplain"></p>
-      <pre id="aiLoc"></pre>
-      <p class="muted" id="aiFix"></p>
-    </div>
-
-    <div class="card" id="decisionCard" style="display:none">
-      <h2>Safe-to-act check</h2>
-      <div id="conds"></div>
-      <p class="muted" id="naive"></p>
-      <div class="action" id="action"></div>
-    </div>
-
-    <div class="card" id="stuckCard" style="display:none">
-      <h2>Buyers lost during the incident</h2>
-      <p class="muted">These buyers hit a browser error on v2.4, so no PaymentIntent was ever created and Stripe never saw them. The rescue opens Stripe Checkout for the exact discounted cart (if an open PaymentIntent existed, we would cancel it first to prevent a double charge). Pay with 4242 4242 4242 4242, or 4000 0027 6000 3184 to see 3D Secure.</p>
-      <div id="stuckList"></div>
-    </div>
-  </section>
-
-  <aside>
-    <div class="card">
-      <h2>Live timeline (webhooks + actions)</h2>
-      <div class="tl" id="timeline"><div class="muted">Nothing yet.</div></div>
-    </div>
-    <div class="card">
-      <h2>How Logiq charges</h2>
-      <p class="muted">$99/month base (Stripe Checkout) + a Billing meter on payments analysed with graduated tiers: 0.5¢ up to 10k, 0.2¢ up to 100k, then $0 (bill is capped). $10 starter credits via a credit grant.</p>
-    </div>
-  </aside>
-</main>
+  <footer>Blindspot by Logiq · Hyperion root-cause engine · Traffic simulated; Stripe calls real.</footer>
+</div>
 
 <script>
 const $ = (id) => document.getElementById(id);
-const money = (c) => `$${(c / 100).toFixed(2)}`;
+const money = (c) => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const pct = (x) => `${(x * 100).toFixed(1)}%`;
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 async function api(path, opts = {}) {
   const r = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
@@ -127,72 +285,100 @@ async function api(path, opts = {}) {
   return j;
 }
 
+function renderSteps(s) {
+  const log = (s.timeline || []).map((e) => e.msg).join(' | ');
+  const done = [
+    !!s.merchant.active,
+    /Deploy v2\.4/.test(log),
+    (s.stuck || []).some((x) => x.status === 'rescued'),
+    /Deploy v2\.5/.test(log),
+  ];
+  const next = done.findIndex((d) => !d);
+  done.forEach((d, i) => { $(`st${i + 1}`).className = `step${d ? ' done' : ''}${i === next ? ' next' : ''}`; });
+}
+
 function renderState(s) {
+  renderSteps(s);
   $('kAnalysed').textContent = s.paymentsAnalysed.toLocaleString();
   $('kProtected').textContent = money(s.salesProtectedCents);
   $('kVersion').textContent = s.flags.canaryVersion ? `v2.3 + ${s.flags.canaryVersion} (50%)` : 'v2.3 (100%)';
-  $('planStatus').textContent = s.merchant.active ? 'Subscribed · metering on' : 'Not subscribed';
-  $('signupBtn').style.display = s.merchant.active ? 'none' : '';
+  $('planStatus').innerHTML = s.merchant.active ? 'Plan: <b>active</b> · metering on' : 'Plan: not subscribed';
+  $('signupBtn').hidden = !!s.merchant.active;
   $('timeline').innerHTML = s.timeline.length
-    ? s.timeline.map((e) => `<div><time>${new Date(e.t).toLocaleTimeString()}</time>${e.msg}</div>`).join('')
+    ? s.timeline.map((e) => `<div><time>${new Date(e.t).toLocaleTimeString()}</time>${esc(e.msg)}</div>`).join('')
     : '<div class="muted">Nothing yet.</div>';
   const stuck = s.stuck || [];
-  $('stuckCard').style.display = stuck.length ? '' : 'none';
+  $('stuckCard').hidden = !stuck.length;
   $('stuckList').innerHTML = stuck.map((x) => `
-    <div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:8px 0">
-      <span>Order #${x.order} · ${money(x.amount)}${x.note ? ' · ' + x.note : ''} · <b>${x.status}</b></span>
-      ${x.status === 'rescued' ? '<span class="yes">Paid ✓</span>' :
-        `<button class="primary" onclick="rescue('${x.id}')">Continue with secure checkout</button>`}
-    </div>`).join('');
+    <tr>
+      <td class="num">#${esc(x.order)}</td>
+      <td class="num">${money(x.amount)}</td>
+      <td>${esc(x.note || '')}</td>
+      <td class="muted">${esc(x.status)}</td>
+      <td style="text-align:right">${x.status === 'rescued' ? '<span class="paid">Paid</span>' :
+        `<button class="solid" onclick="rescue('${esc(x.id)}')">Continue with secure checkout</button>`}</td>
+    </tr>`).join('');
 }
 
 function renderIncident(inc) {
-  const a = inc.analysis;
-  $('incidentCard').style.display = '';
+  const a = inc.analysis, t = a.totals;
+  $('incidentCard').hidden = false;
   $('incTitle').textContent = inc.kind === 'A'
-    ? `Incident A: deploy ${a.newVersion} to 50% of buyers (breaks Apple/Google Pay for coupon users)`
-    : `Incident B: deploy ${a.newVersion} + bank-side decline spike`;
+    ? `Incident A. Release ${a.newVersion} reaches half the buyers, and Apple Pay stops working for anyone with a coupon.`
+    : `Incident B. Release ${a.newVersion} ships at the same moment a bank starts declining cards.`;
+  $('kStripe').textContent = pct(t.stripeSuccessAfter);
+  $('kEarn').textContent = pct(t.completionAfter);
+  $('kInvisible').textContent = t.neverReachedStripe;
+  $('kRisk').textContent = t.revenueAtRiskCents ? money(t.revenueAtRiskCents) : '$0';
+  // "was" lines
+  document.querySelectorAll('.versus .was').forEach((n) => n.remove());
+  $('kStripe').insertAdjacentHTML('afterend', `<div class="was">was ${pct(t.stripeSuccessBefore)}</div>`);
+  $('kEarn').insertAdjacentHTML('afterend', `<div class="was">was ${pct(t.completionBefore)}</div>`);
+
   const max = Math.max(0.05, ...a.series.map((b) => Math.max(b.newRate, b.oldRate)));
   let marked = false;
   $('chart').innerHTML = a.series.map((b) => {
-    const isDeploy = b.afterDeploy && !marked; if (isDeploy) marked = true;
-    return `<div class="bar ${isDeploy ? 'deploy' : ''}">
-      <div class="bnew" style="height:${(b.newRate / max) * 100}%"></div>
-      <div class="bold" style="height:${(b.oldRate / max) * 100}%"></div></div>`;
+    const dep = b.afterDeploy && !marked; if (dep) marked = true;
+    return `<div class="bar${dep ? ' deploy' : ''}" title="new ${pct(b.newRate)} · v2.3 ${pct(b.oldRate)}">
+      <i class="bn" style="height:${(b.newRate / max) * 100}%"></i>
+      <i class="bo" style="height:${(b.oldRate / max) * 100}%"></i></div>`;
   }).join('');
-  const t = a.totals;
-  $('kStripe').textContent = `${pct(t.stripeSuccessBefore)} → ${pct(t.stripeSuccessAfter)}`;
-  $('kEarn').textContent = `${pct(t.completionBefore)} → ${pct(t.completionAfter)}`;
-  $('kInvisible').textContent = t.neverReachedStripe;
-  $('kRisk').textContent = t.revenueAtRiskCents ? money(t.revenueAtRiskCents) : '$0 · not your code';
-  $('causes').innerHTML = a.causes.map((c) => `
-    <div class="cause ${c.verdict}">
-      <span class="tag ${c.verdict}">${c.verdict.toUpperCase()} · ${(c.confidence * 100).toFixed(0)}%</span>
-      <div><b>${c.name}</b></div><div class="muted" style="margin-top:4px">${c.evidence}</div>
-    </div>`).join('');
 
-  $('aiCard').style.display = inc.ai ? '' : 'none';
+  $('causes').innerHTML = a.causes.map((c, i) => `
+    <tr class="${c.verdict}">
+      <td class="k">${i + 1}</td>
+      <td class="h">${esc(c.name)}</td>
+      <td class="v">${c.verdict}</td>
+      <td class="c">${(c.confidence * 100).toFixed(0)}%</td>
+      <td class="e">${esc(c.evidence)}</td>
+    </tr>`).join('');
+
+  $('aiCard').hidden = !inc.ai;
   if (inc.ai) {
-    $('aiSource').textContent = inc.ai.source;
+    $('aiSource').textContent = inc.ai.source || 'AI';
+    $('aiFile').textContent = inc.ai.file;
+    $('aiLine').textContent = inc.ai.line;
+    $('aiLoc').textContent = inc.ai.removed;
     $('aiExplain').textContent = inc.ai.explanation;
-    $('aiLoc').textContent = `${inc.ai.file}:${inc.ai.line}\n- ${inc.ai.removed}`;
     $('aiFix').textContent = `Fix: ${inc.ai.fix}`;
   }
-  $('decisionCard').style.display = '';
+
+  $('decisionCard').hidden = false;
   $('conds').innerHTML = a.conditions.map((c) =>
-    `<div class="cond"><span class="${c.ok ? 'yes' : 'no'}">${c.ok ? '✓' : '✗'}</span> ${c.name}</div>`).join('');
-  $('naive').textContent = inc.kind === 'B' ? a.naiveRule + ' Blindspot did not, because both versions fail equally.' : '';
-  $('action').className = `action ${inc.action.type}`;
-  $('action').textContent = inc.action.text;
+    `<div><span class="${c.ok ? 'y' : 'x'}">[${c.ok ? 'x' : ' '}]</span> ${esc(c.name)}</div>`).join('');
+  $('naive').textContent = inc.kind === 'B' ? `${a.naiveRule} Blindspot did not, because both releases fail at the same rate.` : '';
+  $('action').className = `verdict ${inc.action.type}`;
+  $('action').innerHTML = `<small>${inc.action.type === 'rollback' ? 'Action taken' : 'No action'}</small>${esc(inc.action.text)}`;
 }
 
 async function refresh() {
-  try { const s = await api('/api/state'); renderState(s); if (s.lastIncident) renderIncident(s.lastIncident); } catch (e) { console.error(e); }
+  try { const s = await api('/api/state'); renderState(s); if (s.lastIncident) renderIncident(s.lastIncident); }
+  catch (e) { console.error(e); }
 }
 
 async function run(kind, btn) {
   btn.disabled = true; const t = btn.textContent; btn.textContent = 'Analysing…';
-  try { const inc = await api(`/api/incident/${kind}`, { method: 'POST' }); renderIncident(inc); await refresh(); }
+  try { const inc = await api(`/api/incident/${kind}`, { method: 'POST' }); renderIncident(inc); await refresh(); $('incidentCard').scrollIntoView({ behavior: 'smooth' }); }
   catch (e) { alert(e.message); }
   btn.disabled = false; btn.textContent = t;
 }
@@ -202,8 +388,8 @@ async function rescue(id) {
   catch (e) { alert(e.message); }
 }
 
-$('runA').onclick = (e) => run('A', e.target);
-$('runB').onclick = (e) => run('B', e.target);
+$('runA').onclick = (e) => run('A', e.currentTarget);
+$('runB').onclick = (e) => run('B', e.currentTarget);
 $('resetBtn').onclick = async () => {
   try { await api('/api/reset', { method: 'POST', body: JSON.stringify({}) }); location.reload(); }
   catch (e) { alert(e.message); }
