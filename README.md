@@ -2,7 +2,7 @@
 
 **See the payment failures Stripe can't.**
 
-Live: LIVE_URL · Repo: REPO_URL · Video: VIDEO_URL
+Live: https://blindspot-logiq.azurewebsites.net · Repo: https://github.com/pranshu2004/blindspot
 Stripe x The Product Folks "Make it Count", Bengaluru, 13 Dec 2026. Track 1: Usage-Based.
 
 ## The problem
@@ -23,7 +23,7 @@ Online businesses abroad (US, UK, EU) that sell internationally with their own c
 
 ## Demo: 4 clicks
 1. **Start plan:** pay $99 with 4242 4242 4242 4242. Header shows "Subscribed · metering on".
-2. **Run Incident A:** "What Stripe sees" stays near 97.5% while "What you earn" drops to about 89%. 42 failures never reached Stripe, with $3,593 of revenue at risk. AI points to `expressCheckout.js:28`. Three checks pass and checkout rolls back to v2.3.
+2. **Run Incident A:** "What Stripe sees" stays near 97.5% while "What you earn" drops to about 89%. 42 failures never reached Stripe, with $3,593 of revenue at risk. AI points to the exact line in `expressCheckout.js`. Three checks pass and checkout rolls back to v2.3.
 3. **Continue with secure checkout:** pay with 4000 0027 6000 3184 and complete the 3D Secure test. "Sales protected" goes up via webhook.
 4. **Run Incident B:** a bank-side spike at the same time as a harmless release. Release cleared, bank blamed, no rollback. It knows when not to act.
 
