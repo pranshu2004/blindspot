@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Blindspot · Logiq</title>
+<style>
+  :root { --ink:#0f172a; --mut:#64748b; --line:#e2e8f0; --acc:#4f46e5; --ok:#059669; --bad:#dc2626; --bg:#f8fafc; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:20px 28px; background:#0f172a; color:#fff; display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:20px; } header p { margin:4px 0 0; color:#c7d2fe; font-size:14px; }
+  main { max-width:1180px; margin:0 auto; padding:20px; display:grid; grid-template-columns: 2fr 1fr; gap:18px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:16px; }
+  .card h2 { margin:0 0 10px; font-size:16px; }
+  button { font: inherit; border:0; border-radius:8px; padding:10px 14px; cursor:pointer; font-weight:600; }
+  .primary { background:var(--acc); color:#fff; } .danger { background:#fee2e2; color:#991b1b; } .ghost { background:#eef2ff; color:#3730a3; }
+  button:disabled { opacity:.5; cursor:default; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .kpis { display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; }
+  .kpi { background:#f1f5f9; border-radius:10px; padding:10px; } .kpi b { font-size:20px; display:block; } .kpi span { color:var(--mut); font-size:12px; }
+  .causes { display:grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap:10px; }
+  .cause { border:1px solid var(--line); border-radius:10px; padding:10px; font-size:13px; }
+  .cause.accepted { border-color:var(--bad); background:#fef2f2; } .cause.rejected { background:#f8fafc; }
+  .tag { font-size:11px; font-weight:700; padding:2px 8px; border-radius:99px; display:inline-block; margin-bottom:6px; }
+  .tag.accepted { background:var(--bad); color:#fff; } .tag.rejected { background:#e2e8f0; color:#334155; }
+  .cond { font-size:14px; margin:4px 0; } .yes { color:var(--ok); font-weight:700; } .no { color:var(--bad); font-weight:700; }
+  .action { padding:12px; border-radius:10px; font-weight:600; }
+  .action.rollback { background:#ecfdf5; color:#065f46; } .action.none { background:#fffbeb; color:#92400e; }
+  pre { background:#0f172a; color:#e2e8f0; padding:10px; border-radius:8px; overflow:auto; font-size:12px; white-space:pre-wrap; }
+  .chart { display:flex; align-items:flex-end; gap:4px; height:120px; border-bottom:1px solid var(--line); padding-top:6px; }
+  .bar { flex:1; display:flex; gap:2px; align-items:flex-end; height:100%; position:relative; }
+  .bar div { flex:1; border-radius:3px 3px 0 0; } .bnew { background:#f87171; } .bold { background:#94a3b8; }
+  .bar.deploy::before { content:'deploy'; position:absolute; top:-2px; left:0; font-size:10px; color:var(--acc); }
+  .legend { font-size:12px; color:var(--mut); margin-top:6px; }
+  .tl { font-size:12px; max-height:420px; overflow:auto; } .tl div { padding:6px 0; border-bottom:1px solid var(--line); }
+  .tl time { color:var(--mut); display:block; font-size:11px; }
+  .muted { color:var(--mut); font-size:13px; } .pill { background:#eef2ff; color:#3730a3; padding:3px 8px; border-radius:99px; font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Blindspot <span class="pill">by Logiq</span></h1>
+    <p>See the payment failures Stripe can’t. Find whose fault they are, and fix them when it’s your code.</p>
+  </div>
+  <div class="row">
+    <span id="planStatus" class="pill">Not subscribed</span>
+    <button class="primary" id="signupBtn">Start plan · $99/mo + usage</button>
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="card">
+      <h2>Demo merchant: Acme (US brand selling in Europe)</h2>
+      <p class="muted">Each run simulates 1,000 checkout payments. Half the buyers after the deploy see the new release (canary). Card failures are classified by Stripe reason codes.</p>
+      <div class="row">
+        <button class="danger" id="runA">Run Incident A · invisible to Stripe (v2.4)</button>
+        <button class="danger" id="runB">Run Incident B · not our bug (v2.5 + bank spike)</button>
+        <button class="ghost" id="resetBtn">Reset demo</button>
+      </div>
+      <div class="kpis" style="margin-top:12px">
+        <div class="kpi"><b id="kAnalysed">0</b><span>Payments analysed (metered)</span></div>
+        <div class="kpi"><b id="kVersion">v2.3</b><span>Checkout versions live</span></div>
+        <div class="kpi"><b id="kProtected">$0.00</b><span>Sales protected by rescue</span></div>
+      </div>
+    </div>
+
+    <div class="card" id="incidentCard" style="display:none">
+      <h2 id="incTitle">Incident</h2>
+      <div class="kpis" style="margin-bottom:12px;grid-template-columns:repeat(4,1fr)">
+        <div class="kpi" style="background:#fef2f2"><b id="kRisk" style="color:var(--bad)">–</b><span>Revenue at risk: checkouts your code broke</span></div>
+        <div class="kpi"><b id="kStripe">–</b><span>What Stripe sees: success rate of payments that reached Stripe</span></div>
+        <div class="kpi"><b id="kEarn">–</b><span>What you earn: checkouts completed / started</span></div>
+        <div class="kpi"><b id="kInvisible">–</b><span>Failures that never reached Stripe</span></div>
+      </div>
+      <div class="chart" id="chart"></div>
+      <div class="legend"><span style="color:#f87171">■</span> failure rate, new release &nbsp; <span style="color:#94a3b8">■</span> failure rate, v2.3 (same time)</div>
+      <h2 style="margin-top:16px">Five possible causes</h2>
+      <div class="causes" id="causes"></div>
+    </div>
+
+    <div class="card" id="aiCard" style="display:none">
+      <h2>AI code analysis <span class="pill" id="aiSource"></span></h2>
+      <p id="aiExplain"></p>
+      <pre id="aiLoc"></pre>
+      <p class="muted" id="aiFix"></p>
+    </div>
+
+    <div class="card" id="decisionCard" style="display:none">
+      <h2>Safe-to-act check</h2>
+      <div id="conds"></div>
+      <p class="muted" id="naive"></p>
+      <div class="action" id="action"></div>
+    </div>
+
+    <div class="card" id="stuckCard" style="display:none">
+      <h2>Buyers lost during the incident</h2>
+      <p class="muted">These buyers hit a browser error on v2.4, so no PaymentIntent was ever created and Stripe never saw them. The rescue opens Stripe Checkout for the exact discounted cart (if an open PaymentIntent existed, we would cancel it first to prevent a double charge). Pay with 4242 4242 4242 4242, or 4000 0027 6000 3184 to see 3D Secure.</p>
+      <div id="stuckList"></div>
+    </div>
+  </section>
+
+  <aside>
+    <div class="card">
+      <h2>Live timeline (webhooks + actions)</h2>
+      <div class="tl" id="timeline"><div class="muted">Nothing yet.</div></div>
+    </div>
+    <div class="card">
+      <h2>How Logiq charges</h2>
+      <p class="muted">$99/month base (Stripe Checkout) + a Billing meter on payments analysed with graduated tiers: 0.5¢ up to 10k, 0.2¢ up to 100k, then $0 (bill is capped). $10 starter credits via a credit grant.</p>
+    </div>
+  </aside>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const money = (c) => `$${(c / 100).toFixed(2)}`;
+const pct = (x) => `${(x * 100).toFixed(1)}%`;
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || 'Request failed');
+  return j;
+}
+
+function renderState(s) {
+  $('kAnalysed').textContent = s.paymentsAnalysed.toLocaleString();
+  $('kProtected').textContent = money(s.salesProtectedCents);
+  $('kVersion').textContent = s.flags.canaryVersion ? `v2.3 + ${s.flags.canaryVersion} (50%)` : 'v2.3 (100%)';
+  $('planStatus').textContent = s.merchant.active ? 'Subscribed · metering on' : 'Not subscribed';
+  $('signupBtn').style.display = s.merchant.active ? 'none' : '';
+  $('timeline').innerHTML = s.timeline.length
+    ? s.timeline.map((e) => `<div><time>${new Date(e.t).toLocaleTimeString()}</time>${e.msg}</div>`).join('')
+    : '<div class="muted">Nothing yet.</div>';
+  const stuck = s.stuck || [];
+  $('stuckCard').style.display = stuck.length ? '' : 'none';
+  $('stuckList').innerHTML = stuck.map((x) => `
+    <div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:8px 0">
+      <span>Order #${x.order} · ${money(x.amount)}${x.note ? ' · ' + x.note : ''} · <b>${x.status}</b></span>
+      ${x.status === 'rescued' ? '<span class="yes">Paid ✓</span>' :
+        `<button class="primary" onclick="rescue('${x.id}')">Continue with secure checkout</button>`}
+    </div>`).join('');
+}
+
+function renderIncident(inc) {
+  const a = inc.analysis;
+  $('incidentCard').style.display = '';
+  $('incTitle').textContent = inc.kind === 'A'
+    ? `Incident A: deploy ${a.newVersion} to 50% of buyers (breaks Apple/Google Pay for coupon users)`
+    : `Incident B: deploy ${a.newVersion} + bank-side decline spike`;
+  const max = Math.max(0.05, ...a.series.map((b) => Math.max(b.newRate, b.oldRate)));
+  let marked = false;
+  $('chart').innerHTML = a.series.map((b) => {
+    const isDeploy = b.afterDeploy && !marked; if (isDeploy) marked = true;
+    return `<div class="bar ${isDeploy ? 'deploy' : ''}">
+      <div class="bnew" style="height:${(b.newRate / max) * 100}%"></div>
+      <div class="bold" style="height:${(b.oldRate / max) * 100}%"></div></div>`;
+  }).join('');
+  const t = a.totals;
+  $('kStripe').textContent = `${pct(t.stripeSuccessBefore)} → ${pct(t.stripeSuccessAfter)}`;
+  $('kEarn').textContent = `${pct(t.completionBefore)} → ${pct(t.completionAfter)}`;
+  $('kInvisible').textContent = t.neverReachedStripe;
+  $('kRisk').textContent = t.revenueAtRiskCents ? money(t.revenueAtRiskCents) : '$0 · not your code';
+  $('causes').innerHTML = a.causes.map((c) => `
+    <div class="cause ${c.verdict}">
+      <span class="tag ${c.verdict}">${c.verdict.toUpperCase()} · ${(c.confidence * 100).toFixed(0)}%</span>
+      <div><b>${c.name}</b></div><div class="muted" style="margin-top:4px">${c.evidence}</div>
+    </div>`).join('');
+
+  $('aiCard').style.display = inc.ai ? '' : 'none';
+  if (inc.ai) {
+    $('aiSource').textContent = inc.ai.source;
+    $('aiExplain').textContent = inc.ai.explanation;
+    $('aiLoc').textContent = `${inc.ai.file}:${inc.ai.line}\n- ${inc.ai.removed}`;
+    $('aiFix').textContent = `Fix: ${inc.ai.fix}`;
+  }
+  $('decisionCard').style.display = '';
+  $('conds').innerHTML = a.conditions.map((c) =>
+    `<div class="cond"><span class="${c.ok ? 'yes' : 'no'}">${c.ok ? '✓' : '✗'}</span> ${c.name}</div>`).join('');
+  $('naive').textContent = inc.kind === 'B' ? a.naiveRule + ' Blindspot did not, because both versions fail equally.' : '';
+  $('action').className = `action ${inc.action.type}`;
+  $('action').textContent = inc.action.text;
+}
+
+async function refresh() {
+  try { const s = await api('/api/state'); renderState(s); if (s.lastIncident) renderIncident(s.lastIncident); } catch (e) { console.error(e); }
+}
+
+async function run(kind, btn) {
+  btn.disabled = true; const t = btn.textContent; btn.textContent = 'Analysing…';
+  try { const inc = await api(`/api/incident/${kind}`, { method: 'POST' }); renderIncident(inc); await refresh(); }
+  catch (e) { alert(e.message); }
+  btn.disabled = false; btn.textContent = t;
+}
+
+async function rescue(id) {
+  try { const { url } = await api(`/api/rescue/${id}`, { method: 'POST' }); location.href = url; }
+  catch (e) { alert(e.message); }
+}
+
+$('runA').onclick = (e) => run('A', e.target);
+$('runB').onclick = (e) => run('B', e.target);
+$('resetBtn').onclick = async () => {
+  try { await api('/api/reset', { method: 'POST', body: JSON.stringify({}) }); location.reload(); }
+  catch (e) { alert(e.message); }
+};
+$('signupBtn').onclick = async () => {
+  try { const { url } = await api('/api/signup', { method: 'POST', body: JSON.stringify({}) }); location.href = url; }
+  catch (e) { alert(e.message); }
+};
+
+(async () => {
+  const q = new URLSearchParams(location.search);
+  if (q.get('signup_session')) await api(`/api/confirm-signup?session_id=${q.get('signup_session')}`).catch(() => {});
+  if (q.get('rescue_session')) await api(`/api/confirm-rescue?session_id=${q.get('rescue_session')}`).catch(() => {});
+  if (q.toString()) history.replaceState({}, '', '/');
+  await refresh();
+  setInterval(refresh, 3000);
+})();
+</script>
+</body>
+</html>

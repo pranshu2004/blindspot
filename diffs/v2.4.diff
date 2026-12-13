@@ -1,0 +1,31 @@
+diff --git a/web/checkout/expressCheckout.js b/web/checkout/expressCheckout.js
+index 5c2e81a..d94f7b3 100644
+--- a/web/checkout/expressCheckout.js
++++ b/web/checkout/expressCheckout.js
+@@ -14,22 +14,22 @@ import { stripe } from './stripeClient';
+ import { cartTotals } from './cart';
+ 
+ // Apple Pay / Google Pay buttons (Express Checkout Element)
+ export function mountExpressCheckout(cart) {
+   const totals = cartTotals(cart);            // totals AFTER coupon
+   const elements = stripe.elements({
+     mode: 'payment',
+     amount: totals.payable,                   // discounted amount
+     currency: cart.currency,
+   });
+ 
+   const express = elements.create('expressCheckout');
+   express.on('click', (event) => {
+     event.resolve({
+-      lineItems: totals.lines.map((l) => ({   // discounted line items
+-        name: l.name,
+-        amount: l.discountedAmount,
+-      })),
++      lineItems: cart.items.map((i) => ({     // refactor: raw cart items
++        name: i.name,
++        amount: i.price * i.qty,               // coupon not applied here
++      })),
+     });
+   });
+   express.mount('#express-checkout');
+ }
