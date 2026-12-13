@@ -337,14 +337,15 @@ Identify the exact change that caused the failures. Reply ONLY with JSON:
 {"file": string, "line": number (line in the NEW or OLD file where the removed call was), "removed": string (the removed code), "explanation": string (2-3 sentences, plain English), "fix": string (1 sentence)}`;
   try {
     if (process.env.OPENAI_API_KEY) {
-      const r = await fetch('https://api.openai.com/v1/chat/completions', {
+      let base = process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1/';
+      if (!base.endsWith('/')) base += '/';
+      const r = await fetch(`${base}chat/completions`, {
         method: 'POST',
-        signal: AbortSignal.timeout(15000),
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
+        signal: AbortSignal.timeout(30000),
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, 'api-key': process.env.OPENAI_API_KEY },
         body: JSON.stringify({
           model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
           response_format: { type: 'json_object' },
-          temperature: 0,
           messages: [{ role: 'user', content: prompt }],
         }),
       });
